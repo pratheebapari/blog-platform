@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BlogFlow | Blog Platform</title>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0b0f1a; --surface: #111827; --surface2: #1a2235;
+      --border: #1e2d40; --accent: #38bdf8; --accent2: #818cf8;
+      --success: #34d399; --danger: #f87171;
+      --text: #e2e8f0; --muted: #64748b;
+      --mono: 'JetBrains Mono', monospace; --sans: 'Inter', sans-serif;
+    }
+    body { background: var(--bg); color: var(--text); font-family: var(--sans); min-height: 100vh; }
+
+    /* AUTH */
+    #auth-screen { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 2rem; }
+    .auth-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 2.5rem; width: 100%; max-width: 420px; }
+    .auth-logo { font-family: var(--mono); font-size: 1.4rem; color: var(--accent); margin-bottom: 0.3rem; }
+    .auth-sub { font-size: 0.85rem; color: var(--muted); margin-bottom: 2rem; }
+    .auth-tabs { display: flex; margin-bottom: 2rem; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+    .auth-tab { flex: 1; padding: 0.6rem; text-align: center; font-size: 0.85rem; font-weight: 500; cursor: pointer; background: transparent; color: var(--muted); border: none; transition: all 0.2s; }
+    .auth-tab.active { background: var(--accent); color: #0b0f1a; }
+    .form-group { margin-bottom: 1.2rem; }
+    .form-group label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 0.4rem; font-family: var(--mono); }
+    .form-group input, .form-group textarea, .form-group select { width: 100%; padding: 0.7rem 1rem; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; color: var(--text); font-size: 0.9rem; outline: none; transition: border-color 0.2s; font-family: var(--sans); }
+    .form-group input:focus, .form-group textarea:focus { border-color: var(--accent); }
+    .form-group textarea { resize: vertical; min-height: 120px; }
+    .btn-full { width: 100%; padding: 0.75rem; background: var(--accent); color: #0b0f1a; border: none; border-radius: 6px; font-size: 0.95rem; font-weight: 600; cursor: pointer; transition: background 0.2s; }
+    .btn-full:hover { background: #7dd3fc; }
+    .auth-error { font-size: 0.8rem; color: var(--danger); margin-top: 0.8rem; text-align: center; min-height: 1.2rem; }
+
+    /* NAV */
+    #app-screen { display: none; min-height: 100vh; }
+    .app-nav { background: var(--surface); border-bottom: 1px solid var(--border); padding: 1rem 2rem; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 50; }
+    .nav-logo { font-family: var(--mono); color: var(--accent); font-size: 1.1rem; }
+    .nav-right { display: flex; align-items: center; gap: 1rem; }
+    .nav-user { font-size: 0.8rem; color: var(--muted); font-family: var(--mono); }
+    .btn-new-post { padding: 0.4rem 1rem; background: var(--accent); color: #0b0f1a; border: none; border-radius: 6px; font-weight: 600; font-size: 0.85rem; cursor: pointer; transition: background 0.2s; }
+    .btn-new-post:hover { background: #7dd3fc; }
+    .btn-logout { font-size: 0.8rem; font-family: var(--mono); color: var(--danger); background: transparent; border: 1px solid var(--danger); border-radius: 4px; padding: 0.3rem 0.8rem; cursor: pointer; }
+    .btn-logout:hover { background: rgba(248,113,113,0.1); }
+
+    /* TABS */
+    .page-tabs { display: flex; border-bottom: 1px solid var(--border); padding: 0 2rem; background: var(--surface); }
+    .page-tab { padding: 0.8rem 1.5rem; font-size: 0.85rem; font-family: var(--mono); color: var(--muted); cursor: pointer; border: none; background: transparent; border-bottom: 2px solid transparent; transition: all 0.2s; }
+    .page-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+    /* MAIN */
+    .app-main { max-width: 860px; margin: 0 auto; padding: 2rem 1.5rem; }
+    .section-label { font-family: var(--mono); font-size: 0.75rem; color: var(--accent); letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 1.5rem; }
+
+    /* BLOG LIST */
+    .blog-list { display: flex; flex-direction: column; gap: 1.5rem; }
+    .blog-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 1.8rem; transition: border-color 0.2s; cursor: pointer; }
+    .blog-card:hover { border-color: var(--accent); }
+    .blog-meta { display: flex; align-items: center; gap: 1rem; margin-bottom: 0.8rem; flex-wrap: wrap; }
+    .blog-author { font-family: var(--mono); font-size: 0.75rem; color: var(--accent2); }
+    .blog-date { font-size: 0.75rem; color: var(--muted); }
+    .blog-tag { font-family: var(--mono); font-size: 0.68rem; padding: 0.15rem 0.5rem; border-radius: 3px; background: rgba(56,189,248,0.1); color: var(--accent); }
+    .blog-card h2 { font-size: 1.2rem; font-weight: 600; margin-bottom: 0.6rem; color: #f8fafc; }
+    .blog-excerpt { font-size: 0.9rem; color: var(--muted); line-height: 1.7; margin-bottom: 1rem; }
+    .blog-footer { display: flex; justify-content: space-between; align-items: center; }
+    .comment-count { font-family: var(--mono); font-size: 0.78rem; color: var(--muted); }
+    .blog-actions { display: flex; gap: 0.5rem; }
+    .btn-sm { padding: 0.3rem 0.8rem; font-size: 0.78rem; border-radius: 4px; cursor: pointer; border: 1px solid var(--border); background: transparent; color: var(--muted); transition: all 0.2s; font-family: var(--mono); }
+    .btn-sm:hover { border-color: var(--accent); color: var(--accent); }
+    .btn-sm.del:hover { border-color: var(--danger); color: var(--danger); }
+
+    /* POST DETAIL */
+    .post-detail { display: none; }
+    .btn-back { display: flex; align-items: center; gap: 0.5rem; background: transparent; border: none; color: var(--muted); font-family: var(--mono); font-size: 0.8rem; cursor: pointer; margin-bottom: 1.5rem; padding: 0; transition: color 0.2s; }
+    .btn-back:hover { color: var(--accent); }
+    .post-full { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 2rem; margin-bottom: 2rem; }
+    .post-full h1 { font-size: 1.6rem; font-weight: 700; color: #f8fafc; margin-bottom: 1rem; }
+    .post-full .post-body { font-size: 0.95rem; color: var(--muted); line-height: 1.9; white-space: pre-wrap; }
+
+    /* COMMENTS */
+    .comments-section { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 1.5rem; }
+    .comments-section h3 { font-family: var(--mono); font-size: 0.8rem; color: var(--accent); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 1.2rem; }
+    .comment-list { display: flex; flex-direction: column; gap: 1rem; margin-bottom: 1.5rem; }
+    .comment-item { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 1rem; }
+    .comment-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; }
+    .comment-author { font-family: var(--mono); font-size: 0.75rem; color: var(--accent2); }
+    .comment-date { font-size: 0.72rem; color: var(--muted); }
+    .comment-text { font-size: 0.88rem; color: var(--text); line-height: 1.6; }
+    .btn-del-comment { background: transparent; border: none; color: var(--muted); font-size: 0.75rem; cursor: pointer; font-family: var(--mono); transition: color 0.2s; }
+    .btn-del-comment:hover { color: var(--danger); }
+    .add-comment { display: flex; gap: 0.8rem; align-items: flex-end; }
+    .add-comment textarea { flex: 1; padding: 0.7rem 1rem; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; color: var(--text); font-size: 0.88rem; font-family: var(--sans); outline: none; resize: none; height: 70px; transition: border-color 0.2s; }
+    .add-comment textarea:focus { border-color: var(--accent); }
+    .btn-comment { padding: 0.65rem 1.2rem; background: var(--accent); color: #0b0f1a; border: none; border-radius: 6px; font-weight: 600; font-size: 0.85rem; cursor: pointer; white-space: nowrap; transition: background 0.2s; }
+    .btn-comment:hover { background: #7dd3fc; }
+
+    /* NEW/EDIT POST FORM */
+    .post-form { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 2rem; }
+    .post-form h3 { font-family: var(--mono); font-size: 0.8rem; color: var(--accent); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 1.5rem; }
+    .form-row { display: grid; grid-template-columns: 1fr auto; gap: 0.8rem; }
+    .btn-publish { padding: 0.7rem 1.5rem; background: var(--accent); color: #0b0f1a; border: none; border-radius: 6px; font-weight: 600; cursor: pointer; font-size: 0.9rem; white-space: nowrap; }
+    .btn-cancel-form { padding: 0.7rem 1rem; background: transparent; border: 1px solid var(--border); color: var(--muted); border-radius: 6px; cursor: pointer; font-size: 0.9rem; }
+
+    .empty-state { text-align: center; padding: 3rem; color: var(--muted); font-family: var(--mono); font-size: 0.85rem; }
+
+    /* MODAL */
+    .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); display: none; align-items: center; justify-content: center; z-index: 100; padding: 1rem; }
+    .modal-overlay.open { display: flex; }
+    .modal { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 2rem; width: 100%; max-width: 560px; }
+    .modal h3 { font-family: var(--mono); color: var(--accent); font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 1.2rem; }
+    .modal input, .modal textarea, .modal select { width: 100%; padding: 0.7rem 1rem; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; color: var(--text); font-size: 0.9rem; outline: none; margin-bottom: 1rem; font-family: var(--sans); }
+    .modal input:focus, .modal textarea:focus { border-color: var(--accent); }
+    .modal textarea { resize: vertical; min-height: 160px; }
+    .modal-btns { display: flex; gap: 0.8rem; }
+    .btn-save { flex: 1; padding: 0.65rem; background: var(--accent); color: #0b0f1a; border: none; border-radius: 6px; font-weight: 600; cursor: pointer; }
+    .btn-cancel { flex: 1; padding: 0.65rem; background: transparent; color: var(--muted); border: 1px solid var(--border); border-radius: 6px; cursor: pointer; }
+
+    @media (max-width: 600px) {
+      .app-nav { padding: 1rem; flex-wrap: wrap; gap: 0.5rem; }
+      .form-row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- AUTH -->
+<div id="auth-screen">
+  <div class="auth-card">
+    <div class="auth-logo">BlogFlow</div>
+    <div class="auth-sub">// Read. Write. Discuss.</div>
+    <div class="auth-tabs">
+      <button class="auth-tab active" onclick="switchTab('login')">Login</button>
+      <button class="auth-tab" onclick="switchTab('register')">Register</button>
+    </div>
+    <div id="login-form">
+      <div class="form-group"><label>Username</label><input type="text" id="login-user" placeholder="Enter username" /></div>
+      <div class="form-group"><label>Password</label><input type="password" id="login-pass" placeholder="Enter password" /></div>
+      <button class="btn-full" onclick="login()">Login</button>
+      <div class="auth-error" id="login-error"></div>
+    </div>
+    <div id="register-form" style="display:none">
+      <div class="form-group"><label>Username</label><input type="text" id="reg-user" placeholder="Choose username" /></div>
+      <div class="form-group"><label>Password</label><input type="password" id="reg-pass" placeholder="Choose password" /></div>
+      <button class="btn-full" onclick="register()">Create Account</button>
+      <div class="auth-error" id="reg-error"></div>
+    </div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app-screen">
+  <nav class="app-nav">
+    <span class="nav-logo">BlogFlow</span>
+    <div class="nav-right">
+      <span class="nav-user" id="nav-username"></span>
+      <button class="btn-new-post" onclick="openNewPost()">+ New Post</button>
+      <button class="btn-logout" onclick="logout()">Logout</button>
+    </div>
+  </nav>
+
+  <div class="page-tabs">
+    <button class="page-tab active" onclick="showTab('feed')" id="tab-feed">All Posts</button>
+    <button class="page-tab" onclick="showTab('myposts')" id="tab-myposts">My Posts</button>
+  </div>
+
+  <div class="app-main">
+
+    <!-- FEED -->
+    <div id="page-feed">
+      <p class="section-label">// Latest Posts</p>
+      <div class="blog-list" id="blog-list"></div>
+    </div>
+
+    <!-- MY POSTS -->
+    <div id="page-myposts" style="display:none">
+      <p class="section-label">// My Posts</p>
+      <div class="blog-list" id="my-blog-list"></div>
+    </div>
+
+    <!-- POST DETAIL -->
+    <div id="page-detail" style="display:none">
+      <button class="btn-back" onclick="backToFeed()">← Back to Posts</button>
+      <div class="post-full" id="post-full-content"></div>
+      <div class="comments-section">
+        <h3>// Comments (<span id="comment-count">0</span>)</h3>
+        <div class="comment-list" id="comment-list"></div>
+        <div class="add-comment">
+          <textarea id="comment-input" placeholder="Write a comment..."></textarea>
+          <button class="btn-comment" onclick="addComment()">Post</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- NEW/EDIT POST MODAL -->
+<div class="modal-overlay" id="post-modal">
+  <div class="modal">
+    <h3 id="modal-title">// New Post</h3>
+    <input type="text" id="post-title-input" placeholder="Post title" />
+    <select id="post-tag-input">
+      <option value="General">General</option>
+      <option value="Technology">Technology</option>
+      <option value="AI/ML">AI/ML</option>
+      <option value="Life">Life</option>
+      <option value="Dev">Dev</option>
+    </select>
+    <textarea id="post-body-input" placeholder="Write your post content here..."></textarea>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closePostModal()">Cancel</button>
+      <button class="btn-save" onclick="savePost()">Publish</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  let currentUser = null;
+  let viewingPostId = null;
+  let editingPostId = null;
+
+  // ── AUTH ──
+  function switchTab(tab) {
+    document.getElementById('login-form').style.display = tab === 'login' ? 'block' : 'none';
+    document.getElementById('register-form').style.display = tab === 'register' ? 'block' : 'none';
+    document.querySelectorAll('.auth-tab').forEach((t, i) => {
+      t.classList.toggle('active', (tab==='login'&&i===0)||(tab==='register'&&i===1));
+    });
+  }
+
+  function register() {
+    const u = document.getElementById('reg-user').value.trim();
+    const p = document.getElementById('reg-pass').value.trim();
+    const err = document.getElementById('reg-error');
+    if (!u || !p) { err.textContent = 'Please fill all fields.'; return; }
+    const users = JSON.parse(localStorage.getItem('bf_users') || '{}');
+    if (users[u]) { err.textContent = 'Username already exists.'; return; }
+    users[u] = p;
+    localStorage.setItem('bf_users', JSON.stringify(users));
+    err.style.color = 'var(--success)';
+    err.textContent = 'Account created! Please login.';
+    setTimeout(() => switchTab('login'), 1000);
+  }
+
+  function login() {
+    const u = document.getElementById('login-user').value.trim();
+    const p = document.getElementById('login-pass').value.trim();
+    const err = document.getElementById('login-error');
+    if (!u || !p) { err.textContent = 'Please fill all fields.'; return; }
+    const users = JSON.parse(localStorage.getItem('bf_users') || '{}');
+    if (!users[u] || users[u] !== p) { err.textContent = 'Invalid credentials.'; return; }
+    currentUser = u;
+    document.getElementById('nav-username').textContent = '// ' + u;
+    document.getElementById('auth-screen').style.display = 'none';
+    document.getElementById('app-screen').style.display = 'block';
+    showTab('feed');
+  }
+
+  function logout() {
+    currentUser = null;
+    document.getElementById('auth-screen').style.display = 'flex';
+    document.getElementById('app-screen').style.display = 'none';
+    document.getElementById('login-user').value = '';
+    document.getElementById('login-pass').value = '';
+    document.getElementById('login-error').textContent = '';
+  }
+
+  // ── TABS ──
+  function showTab(tab) {
+    ['feed','myposts','detail'].forEach(t => {
+      document.getElementById('page-' + t).style.display = t === tab ? 'block' : 'none';
+      const el = document.getElementById('tab-' + t);
+      if (el) el.classList.toggle('active', t === tab);
+    });
+    if (tab === 'feed') renderPosts('blog-list', null);
+    if (tab === 'myposts') renderPosts('my-blog-list', currentUser);
+  }
+
+  function backToFeed() { showTab('feed'); }
+
+  // ── POSTS ──
+  function getPosts() { return JSON.parse(localStorage.getItem('bf_posts') || '[]'); }
+  function savePosts(p) { localStorage.setItem('bf_posts', JSON.stringify(p)); }
+
+  function renderPosts(containerId, filterUser) {
+    let posts = getPosts();
+    if (filterUser) posts = posts.filter(p => p.author === filterUser);
+    const el = document.getElementById(containerId);
+    if (!posts.length) { el.innerHTML = '<div class="empty-state">// No posts yet</div>'; return; }
+    el.innerHTML = posts.map(p => {
+      const comments = getComments(p.id);
+      const isOwner = p.author === currentUser;
+      return `
+        <div class="blog-card" onclick="viewPost(${p.id})">
+          <div class="blog-meta">
+            <span class="blog-author">${p.author}</span>
+            <span class="blog-date">${p.date}</span>
+            <span class="blog-tag">${p.tag}</span>
+          </div>
+          <h2>${p.title}</h2>
+          <p class="blog-excerpt">${p.body.length > 160 ? p.body.substring(0, 160) + '...' : p.body}</p>
+          <div class="blog-footer">
+            <span class="comment-count">💬 ${comments.length} comment${comments.length !== 1 ? 's' : ''}</span>
+            ${isOwner ? `
+            <div class="blog-actions" onclick="event.stopPropagation()">
+              <button class="btn-sm" onclick="openEditPost(${p.id})">Edit</button>
+              <button class="btn-sm del" onclick="deletePost(${p.id})">Delete</button>
+            </div>` : ''}
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function viewPost(id) {
+    viewingPostId = id;
+    const post = getPosts().find(p => p.id === id);
+    if (!post) return;
+    document.getElementById('post-full-content').innerHTML = `
+      <div class="blog-meta" style="margin-bottom:1rem">
+        <span class="blog-author">${post.author}</span>
+        <span class="blog-date">${post.date}</span>
+        <span class="blog-tag">${post.tag}</span>
+      </div>
+      <h1>${post.title}</h1>
+      <br/>
+      <div class="post-body">${post.body}</div>
+    `;
+    renderComments();
+    showTab('detail');
+    document.getElementById('tab-feed').classList.add('active');
+  }
+
+  function openNewPost() {
+    editingPostId = null;
+    document.getElementById('modal-title').textContent = '// New Post';
+    document.getElementById('post-title-input').value = '';
+    document.getElementById('post-body-input').value = '';
+    document.getElementById('post-tag-input').value = 'General';
+    document.getElementById('post-modal').classList.add('open');
+  }
+
+  function openEditPost(id) {
+    const post = getPosts().find(p => p.id === id);
+    if (!post) return;
+    editingPostId = id;
+    document.getElementById('modal-title').textContent = '// Edit Post';
+    document.getElementById('post-title-input').value = post.title;
+    document.getElementById('post-body-input').value = post.body;
+    document.getElementById('post-tag-input').value = post.tag;
+    document.getElementById('post-modal').classList.add('open');
+  }
+
+  function closePostModal() {
+    document.getElementById('post-modal').classList.remove('open');
+    editingPostId = null;
+  }
+
+  function savePost() {
+    const title = document.getElementById('post-title-input').value.trim();
+    const body = document.getElementById('post-body-input').value.trim();
+    const tag = document.getElementById('post-tag-input').value;
+    if (!title || !body) return;
+    const posts = getPosts();
+    if (editingPostId) {
+      const post = posts.find(p => p.id === editingPostId);
+      if (post) { post.title = title; post.body = body; post.tag = tag; }
+    } else {
+      posts.unshift({ id: Date.now(), title, body, tag, author: currentUser, date: new Date().toLocaleDateString('en-IN') });
+    }
+    savePosts(posts);
+    closePostModal();
+    showTab('feed');
+  }
+
+  function deletePost(id) {
+    savePosts(getPosts().filter(p => p.id !== id));
+    localStorage.removeItem('bf_comments_' + id);
+    showTab('feed');
+  }
+
+  // ── COMMENTS ──
+  function getComments(postId) { return JSON.parse(localStorage.getItem('bf_comments_' + postId) || '[]'); }
+  function saveComments(postId, c) { localStorage.setItem('bf_comments_' + postId, JSON.stringify(c)); }
+
+  function renderComments() {
+    const comments = getComments(viewingPostId);
+    document.getElementById('comment-count').textContent = comments.length;
+    const list = document.getElementById('comment-list');
+    if (!comments.length) { list.innerHTML = '<div class="empty-state" style="padding:1rem">// No comments yet. Be the first!</div>'; return; }
+    list.innerHTML = comments.map(c => `
+      <div class="comment-item">
+        <div class="comment-header">
+          <span class="comment-author">${c.author}</span>
+          <div style="display:flex;gap:0.8rem;align-items:center">
+            <span class="comment-date">${c.date}</span>
+            ${c.author === currentUser ? `<button class="btn-del-comment" onclick="deleteComment(${c.id})">Delete</button>` : ''}
+          </div>
+        </div>
+        <div class="comment-text">${c.text}</div>
+      </div>
+    `).join('');
+  }
+
+  function addComment() {
+    const text = document.getElementById('comment-input').value.trim();
+    if (!text) return;
+    const comments = getComments(viewingPostId);
+    comments.push({ id: Date.now(), author: currentUser, text, date: new Date().toLocaleDateString('en-IN') });
+    saveComments(viewingPostId, comments);
+    document.getElementById('comment-input').value = '';
+    renderComments();
+  }
+
+  function deleteComment(id) {
+    saveComments(viewingPostId, getComments(viewingPostId).filter(c => c.id !== id));
+    renderComments();
+  }
+
+  // Close modal on outside click
+  document.getElementById('post-modal').addEventListener('click', function(e) {
+    if (e.target === this) closePostModal();
+  });
+</script>
+</body>
+</html>
